@@ -23,8 +23,14 @@ export const showSong = (track: Track, cover: boolean) =>
     artwork: [{ src: (cover && track.artwork?.small) || NO_COVER }],
   }).catch(ignore)
 
+let nudge = 0
+
 export function showProgress(position: number, duration: number) {
-  if (duration > 0) void MediaSession.setPositionState({ position: Math.min(position, duration), duration }).catch(ignore)
+  if (!(duration > 0)) return
+  // Android skips a position equal to the last one it got, so a second song starting at 0 would
+  // keep the first song's progress. A millisecond's difference avoids that.
+  nudge = nudge ? 0 : 0.001
+  void MediaSession.setPositionState({ position: Math.min(position + nudge, duration), duration }).catch(ignore)
 }
 
 export const showPlaying = (playing: boolean) =>
