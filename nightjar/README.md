@@ -2,6 +2,10 @@
 
 A free music player for the browser. It has its own name, design and code, and plays music that artists have made free to stream.
 
+**Use it at https://assasinhunter786.github.io/REA/**
+
+Every change to `nightjar/` on `main` is published there automatically.
+
 ## Run it
 
 You need [Node.js](https://nodejs.org) 22 or newer.
