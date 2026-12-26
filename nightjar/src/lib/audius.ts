@@ -121,13 +121,12 @@ export async function risingNew(days = 30): Promise<Track[]> {
 
 /** The service can't filter by this, so look through its charts for songs that allow it. */
 export async function downloadable(): Promise<Track[]> {
-  const charts = await Promise.all([
-    trending({ limit: 100 }),
-    trending({ time: 'month', limit: 100 }),
-    trending({ time: 'allTime', limit: 100 }),
-  ])
+  const times = ['week', 'month', 'allTime'] as const
+  const charts = await Promise.allSettled(times.map((time) => trending({ time, limit: 100 })))
+  const loaded = charts.flatMap((c) => (c.status === 'fulfilled' ? [c.value] : []))
+  if (!loaded.length) throw (charts[0] as PromiseRejectedResult).reason
   const seen = new Set<string>()
-  return charts.flat().filter((t) => t.canDownload && !seen.has(t.id) && seen.add(t.id))
+  return loaded.flat().filter((t) => t.canDownload && !seen.has(t.id) && seen.add(t.id))
 }
 
 export async function searchTracks(query: string, sort: 'relevant' | 'popular' | 'recent' = 'relevant', limit = 50) {
