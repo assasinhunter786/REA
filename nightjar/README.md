@@ -43,11 +43,19 @@ To publish a new version, raise `version` in `package.json` and merge it to `mai
 | [Audius](https://audius.co) | New songs, charts, artists, albums, playlists | Its [Open Music License](https://openaudiofoundation.org/open-music-license.pdf) lets third-party players stream the catalogue |
 | [Internet Archive net labels](https://archive.org/details/netlabels) | Albums from small labels | Only items marked with a Creative Commons licence are listed. Many are for non-commercial use only |
 
-Artists upload to these services themselves, so major-label releases mostly aren't there. Search offers a YouTube link for those. The services decide what stays up, and an upload can be wrongly labelled.
+Artists upload to these services themselves, so major-label releases mostly aren't there. For those, search lists song names from Apple's public catalogue with links to Apple Music and YouTube. With a free YouTube key of your own, added in Settings, the video plays beside the page in YouTube's own player. The services decide what stays up, and an upload can be wrongly labelled.
 
 ## Your data
 
-Playlists, liked songs and history stay on your device, separately in each browser or app. Clearing the site data or uninstalling the app deletes them, so use Settings > Library backup to keep a copy. The app contacts Audius and the Internet Archive, and the hosts that serve their audio and images.
+Playlists, liked songs, downloads and history stay on your device, separately in each browser or app. Clearing the site data or uninstalling the app deletes them, so use Settings > Library backup to keep a copy. The app contacts Audius, the Internet Archive and the hosts that serve their audio and images. Searches also go to Apple's catalogue, and to YouTube if you set it up.
+
+## Downloads
+
+A song can be downloaded only when its artist switched that on, or when it carries a Creative Commons licence. Downloaded songs play without internet, and can be saved as files.
+
+## Bringing in a Spotify library
+
+Ask Spotify for your account data on its [privacy page](https://www.spotify.com/account/privacy/), then open the zip file under Your library > Bring in Spotify library. The file is read on your device. Only names are taken from it: Nightjar looks for the artist's own upload of each song, and lists the ones it can't find.
 
 ## Tests
 

@@ -8,11 +8,12 @@ export function useBackButton() {
   useEffect(() => {
     if (!isAndroidApp) return
     const listener = App.addListener('backButton', ({ canGoBack }) => {
-      const { menu, queueOpen, expanded } = useUi.getState()
+      const { menu, video, queueOpen, expanded } = useUi.getState()
       const dialog = document.querySelector('dialog[open]')
       if (menu) useUi.setState({ menu: null })
       else if (dialog) dialog.dispatchEvent(new Event('cancel', { cancelable: true }))
       else if (expanded) useUi.setState({ expanded: false })
+      else if (video) useUi.setState({ video: null })
       else if (queueOpen) useUi.setState({ queueOpen: false })
       else if (canGoBack) history.back()
       else void App.minimizeApp()

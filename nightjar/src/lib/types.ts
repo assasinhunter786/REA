@@ -19,6 +19,8 @@ export interface Track {
   releasedAt?: string
   plays?: number
   license?: string
+  /** True when the artist lets listeners download the song. */
+  canDownload?: boolean
   /** Path of the track's page on the source site. */
   pagePath?: string
 }

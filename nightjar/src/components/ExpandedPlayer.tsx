@@ -7,6 +7,7 @@ import { usePlayer } from '../store/player'
 import { useUi } from '../store/ui'
 import { SeekBar, Transport } from './Controls'
 import { Cover } from './Cover'
+import { DownloadButton } from './DownloadButton'
 import { SleepButton } from './PlayerBar'
 import { openTrackMenu } from './trackMenu'
 import { LikeButton } from './TrackList'
@@ -44,6 +45,7 @@ export function ExpandedPlayer() {
               <h1>{track.title}</h1>
               <p>{track.artistId ? <Link to={artistPath(track.artistId)}>{track.artist}</Link> : track.artist}</p>
             </div>
+            <DownloadButton track={track} />
             <LikeButton track={track} />
           </div>
           <SeekBar />

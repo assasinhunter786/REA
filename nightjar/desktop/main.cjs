@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, net, protocol, shell } = require('electron')
+const { app, BrowserWindow, Menu, net, protocol, session, shell } = require('electron')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 
@@ -20,6 +20,14 @@ function serve(request) {
 
 function openOutside(url) {
   if (url.startsWith('https://')) void shell.openExternal(url)
+}
+
+/** YouTube's player refuses to run for an app that doesn't name itself, and app:// pages send no address. */
+function introduceToYoutube() {
+  const filter = { urls: ['https://www.youtube-nocookie.com/embed/*', 'https://www.youtube.com/embed/*'] }
+  session.defaultSession.webRequest.onBeforeSendHeaders(filter, ({ requestHeaders }, send) =>
+    send({ requestHeaders: { ...requestHeaders, Referer: 'https://io.github.assasinhunter786.nightjar/' } }),
+  )
 }
 
 let window
@@ -56,6 +64,7 @@ if (app.requestSingleInstanceLock()) {
   app.on('window-all-closed', () => app.quit())
   void app.whenReady().then(() => {
     protocol.handle('app', serve)
+    introduceToYoutube()
     openWindow()
   })
 } else app.quit()

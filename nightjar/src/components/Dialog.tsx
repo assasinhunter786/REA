@@ -1,10 +1,13 @@
 import { X } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
+import { useUi } from '../store/ui'
 
 export function Dialog({ title, onClose, children }: { title: string; onClose(): void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const dialog = ref.current!
+    // YouTube doesn't allow anything to cover a video while it plays.
+    useUi.setState({ video: null })
     dialog.showModal()
     return () => dialog.close()
   }, [])

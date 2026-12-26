@@ -1,12 +1,13 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { count } from '../lib/format'
 import { saveFile } from '../lib/saveFile'
 import { exportLibrary, parseBackup, useLibrary } from '../store/library'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
-import { getTheme, setTheme, type Theme } from '../theme'
 import { SHORTCUTS } from '../useShortcuts'
 import { Dialog } from './Dialog'
+import { ThemePicker } from './ThemePicker'
+import { YoutubeSetup } from './YoutubeSetup'
 
 async function saveBackup() {
   try {
@@ -28,25 +29,12 @@ async function restoreBackup(file: File) {
 }
 
 export function SettingsDialog({ onClose }: { onClose(): void }) {
-  const [theme, choose] = useState(getTheme)
   const autoplay = usePlayer((s) => s.autoplay)
   const file = useRef<HTMLInputElement>(null)
   return (
     <Dialog title="Settings" onClose={onClose}>
-      <label className="setting">
-        <span>Appearance</span>
-        <select
-          value={theme}
-          onChange={(e) => {
-            choose(e.target.value as Theme)
-            setTheme(e.target.value as Theme)
-          }}
-        >
-          <option value="system">Match my device</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-        </select>
-      </label>
+      <h3>Theme</h3>
+      <ThemePicker />
       <label className="setting">
         <span>
           Keep playing similar songs
@@ -57,7 +45,7 @@ export function SettingsDialog({ onClose }: { onClose(): void }) {
       <div className="setting">
         <span>
           Library backup
-          <small>Your library is stored only on this device</small>
+          <small>Your library is stored only on this device. Downloads aren't in the backup.</small>
         </span>
         <span className="buttons">
           <button className="button" onClick={() => void saveBackup()}>
@@ -79,6 +67,7 @@ export function SettingsDialog({ onClose }: { onClose(): void }) {
           }}
         />
       </div>
+      <YoutubeSetup />
       <h3>Keyboard shortcuts</h3>
       <dl className="shortcuts">
         {SHORTCUTS.map(([keys, action]) => (

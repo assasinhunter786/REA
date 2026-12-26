@@ -39,7 +39,9 @@ export const track = (i: number, extra = {}) => ({
   permalink: `/artist${i % 5}/song-${i}`,
   is_streamable: true,
   is_stream_gated: false,
-  access: { stream: true },
+  // Every other song allows downloads.
+  is_downloadable: i % 2 === 0,
+  access: { stream: true, download: i % 2 === 0 },
   ...extra,
 })
 const tracks = Array.from({ length: 10 }, (_, i) => track(i))
@@ -84,6 +86,21 @@ export async function fakeServices(page: Page, options: { broken?: string[]; sec
     if (url.pathname.startsWith('/download/')) return play(route)
     return route.abort()
   })
+  await page.route('https://itunes.apple.com/**', (route) =>
+    json(route, {
+      results: ['Aisay', 'Wishes', 'Peanut'].map((trackName, i) => ({
+        trackId: i + 1, trackName, artistName: 'Hasan Raheem', trackViewUrl: `https://music.apple.com/song/${i}`,
+      })),
+    }),
+  )
+  await page.route('https://www.googleapis.com/youtube/**', (route) =>
+    json(route, {
+      items: ['aaaaaaaaaaa', 'bbbbbbbbbbb'].map((videoId, i) => ({
+        id: { videoId }, snippet: { title: `Video ${i} &amp; more`, channelTitle: 'The artist', thumbnails: {} },
+      })),
+    }),
+  )
+  await page.route('https://www.youtube.com/embed/**', (route) => route.fulfill({ contentType: 'text/html', body: 'video' }))
   await page.route('https://api.audius.co/v1/**', (route) => {
     if (options.offline?.()) return route.abort()
     const { pathname } = new URL(route.request().url())

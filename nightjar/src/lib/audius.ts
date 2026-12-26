@@ -34,8 +34,15 @@ export function toTrack(raw: any): Track {
     releasedAt: raw.release_date || undefined,
     plays: raw.play_count,
     license: raw.license || undefined,
+    canDownload: allowsDownload(raw),
     pagePath: raw.permalink,
   }
+}
+
+/** The artist switched downloads on, without a price or condition, or chose a Creative Commons licence. */
+function allowsDownload(raw: any): boolean {
+  const open = raw.is_downloadable && !raw.is_download_gated && raw.access?.download !== false
+  return Boolean(open || /\bCC (BY|0)/.test(raw.license ?? ''))
 }
 
 /** Leaves out tracks that are paid, private, deleted or not out yet. */
@@ -110,6 +117,17 @@ export async function risingNew(days = 30): Promise<Track[]> {
   const since = Date.now() - days * 86_400_000
   const chart = await trending({ limit: 100 })
   return tidyNewReleases(chart.filter((t) => t.releasedAt && Date.parse(t.releasedAt) >= since))
+}
+
+/** The service can't filter by this, so look through its charts for songs that allow it. */
+export async function downloadable(): Promise<Track[]> {
+  const charts = await Promise.all([
+    trending({ limit: 100 }),
+    trending({ time: 'month', limit: 100 }),
+    trending({ time: 'allTime', limit: 100 }),
+  ])
+  const seen = new Set<string>()
+  return charts.flat().filter((t) => t.canDownload && !seen.has(t.id) && seen.add(t.id))
 }
 
 export async function searchTracks(query: string, sort: 'relevant' | 'popular' | 'recent' = 'relevant', limit = 50) {
