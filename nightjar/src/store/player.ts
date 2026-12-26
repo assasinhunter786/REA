@@ -4,6 +4,7 @@ import { searchTracks, trending } from '../lib/audius'
 import { streamUrl } from '../lib/links'
 import * as queue from '../lib/queue'
 import { emptyQueue, type QueueState, type Repeat } from '../lib/queue'
+import { onControl, showPlaying, showProgress, showSong } from '../lib/system'
 import type { Track } from '../lib/types'
 import { useLibrary } from './library'
 import { toast } from './ui'
@@ -64,7 +65,7 @@ function load(startAt = 0) {
   }
   audio.src = streamUrl(current.track)
   if (startAt) audio.currentTime = startAt
-  describeToSystem(current.track)
+  showSong(current.track, false)
 }
 
 function start() {
@@ -126,6 +127,7 @@ export function seek(time: number) {
   const target = Math.max(0, duration ? Math.min(time, duration - 0.5) : time)
   audio.currentTime = target
   useProgress.setState({ time: target })
+  showProgress(target, duration)
 }
 
 export const jumpTo = (uid: string) => go(queue.jumpTo(get(), uid))
@@ -177,15 +179,6 @@ export async function startRadio(seed: Track) {
   }
 }
 
-function describeToSystem(track: Track) {
-  if (!('mediaSession' in navigator)) return
-  navigator.mediaSession.metadata = new MediaMetadata({
-    title: track.title,
-    artist: track.artist,
-    artwork: track.artwork ? [{ src: track.artwork.large }] : [],
-  })
-}
-
 function savePosition() {
   const { current } = get()
   if (current) localStorage.setItem(POSITION_KEY, JSON.stringify({ uid: current.uid, time: audio.currentTime }))
@@ -205,11 +198,17 @@ export function connectPlayer() {
   audio.addEventListener('playing', () => {
     failures = 0
     set({ playing: true, loading: false })
+    showProgress(audio.currentTime, useProgress.getState().duration)
+    // The cover waits until here, because Android can't show that a song is playing while it downloads one.
+    if (get().current) showSong(get().current!.track, true)
   })
   audio.addEventListener('waiting', () => set({ loading: true }))
   audio.addEventListener('pause', () => {
     // A song that ends also fires "pause", just before the next one starts.
-    if (!audio.ended) set({ playing: false, loading: false })
+    if (!audio.ended) {
+      showProgress(audio.currentTime, useProgress.getState().duration)
+      set({ playing: false, loading: false })
+    }
     savePosition()
   })
   audio.addEventListener('timeupdate', () => {
@@ -252,15 +251,17 @@ export function connectPlayer() {
   }
   applyVolume()
   usePlayer.subscribe(applyVolume)
+  usePlayer.subscribe((now, before) => {
+    if (now.playing !== before.playing) showPlaying(now.playing)
+  })
 
-  if ('mediaSession' in navigator) {
-    const session = navigator.mediaSession
-    session.setActionHandler('play', start)
-    session.setActionHandler('pause', () => audio.pause())
-    session.setActionHandler('nexttrack', () => void skipNext())
-    session.setActionHandler('previoustrack', skipBack)
-    session.setActionHandler('seekto', (d) => d.seekTime !== undefined && seek(d.seekTime))
-  }
+  onControl('play', start)
+  onControl('pause', () => audio.pause())
+  onControl('nexttrack', () => void skipNext())
+  onControl('previoustrack', skipBack)
+  onControl('seekto', ({ seekTime }) => {
+    if (typeof seekTime === 'number') seek(seekTime)
+  })
 
   window.addEventListener('pagehide', savePosition)
   if (get().current) load(savedPosition())

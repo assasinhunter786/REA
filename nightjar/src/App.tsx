@@ -16,6 +16,7 @@ import { PlaylistPage } from './pages/PlaylistPage'
 import { SearchPage } from './pages/SearchPage'
 import { usePlayer } from './store/player'
 import { useUi } from './store/ui'
+import { useBackButton } from './useBackButton'
 import { useShortcuts } from './useShortcuts'
 
 export function App() {
@@ -26,6 +27,7 @@ export function App() {
   const track = usePlayer((s) => s.current?.track)
   const playing = usePlayer((s) => s.playing)
   useShortcuts()
+  useBackButton()
 
   useEffect(() => {
     main.current?.scrollTo(0, 0)
