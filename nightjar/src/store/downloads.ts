@@ -4,6 +4,7 @@ import { count } from '../lib/format'
 import { streamUrl } from '../lib/links'
 import * as db from '../lib/offlineDb'
 import { mayDownload } from '../lib/rights'
+import { saveFile } from '../lib/saveFile'
 import type { Track } from '../lib/types'
 import { toast } from './ui'
 
@@ -120,11 +121,8 @@ export async function removeDownload(track: Track) {
 export async function saveAsFile(track: Track) {
   const blob = await openDownload(track.id).catch(() => undefined)
   if (!blob) return toast('Download this song first.')
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(blob)
-  link.download = `${track.artist} - ${track.title}.mp3`.replace(/[\\/:*?"<>|]+/g, '_')
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
+  const name = `${track.artist} - ${track.title}.mp3`.replace(/[\\/:*?"<>|]+/g, '_')
+  await saveFile(name, blob).catch(() => toast("Couldn't save the file. Check that your device has free space."))
 }
 
 /** Makes saved covers available. Called once, when the app starts. */

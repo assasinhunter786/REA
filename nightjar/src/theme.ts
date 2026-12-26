@@ -1,3 +1,6 @@
+import { SystemBars, SystemBarsStyle } from '@capacitor/core'
+import { isAndroidApp } from './lib/system'
+
 export interface Theme {
   id: string
   name: string
@@ -30,6 +33,11 @@ export function applyTheme() {
   const chosen = getTheme()
   const id = chosen === 'system' ? (prefersDark.matches ? 'dusk' : 'daybreak') : chosen
   document.documentElement.dataset.theme = id
+  if (isAndroidApp) {
+    // The style names the background, so Dark means light icons in the status bar.
+    const dark = THEMES.find((t) => t.id === id)!.dark
+    void SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light })
+  }
 }
 
 export function setTheme(id: string) {

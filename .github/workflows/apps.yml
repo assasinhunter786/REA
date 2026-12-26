@@ -1,0 +1,126 @@
+name: Build the apps
+
+# Pull requests build the Windows and Android apps, to show that they still build.
+# On main, a new version number in nightjar/package.json is also published on the Releases page.
+on:
+  pull_request:
+    paths: ['nightjar/**', '.github/workflows/apps.yml']
+  push:
+    branches: [main]
+    paths: ['nightjar/**', '.github/workflows/apps.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apps-${{ github.ref }}
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+      build: ${{ steps.read.outputs.build }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: read
+        run: |
+          version=$(jq -r .version nightjar/package.json)
+          build=true
+          if [ "$GITHUB_EVENT_NAME" = push ] && git ls-remote --exit-code --tags origin "refs/tags/v$version"; then
+            echo "Version $version is already published. Raise the version in nightjar/package.json to publish another."
+            build=false
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+
+  windows:
+    needs: version
+    if: needs.version.outputs.build == 'true'
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: nightjar
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: nightjar/**/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm ci
+        working-directory: nightjar/desktop
+      - run: npm run build
+        working-directory: nightjar/desktop
+      - run: node smoke.mjs out/win-unpacked/Nightjar.exe
+        working-directory: nightjar/desktop
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: nightjar/desktop/out/*.exe
+          if-no-files-found: error
+
+  android:
+    needs: version
+    if: needs.version.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: nightjar
+    env:
+      SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: nightjar/package-lock.json
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - name: Read the signing key
+        run: |
+          if [ -n "$SIGNING_KEY" ]; then
+            echo "$SIGNING_KEY" | base64 -d > "$RUNNER_TEMP/nightjar.p12"
+            echo "NIGHTJAR_KEYSTORE=$RUNNER_TEMP/nightjar.p12" >> "$GITHUB_ENV"
+          elif [ "$GITHUB_EVENT_NAME" = push ]; then
+            echo "::error::Add the ANDROID_SIGNING_KEY secret, because phones refuse to install an unsigned app."
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync android
+      - run: ./gradlew assembleRelease
+        working-directory: nightjar/android
+      - run: mv android/app/build/outputs/apk/release/*.apk "Nightjar-${{ needs.version.outputs.version }}.apk"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android
+          path: nightjar/*.apk
+          if-no-files-found: error
+
+  release:
+    needs: [version, windows, android]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: apps
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          cat > notes.md <<END
+          - **Windows:** download \`Nightjar-Setup-$VERSION.exe\` and open it. If Windows says it protected your PC, choose **More info**, then **Run anyway**.
+          - **Android 8 or newer:** download \`Nightjar-$VERSION.apk\` on your phone and open it. Allow your browser to install apps when Android asks.
+          END
+          gh release create "v$VERSION" apps/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Nightjar $VERSION" --notes-file notes.md

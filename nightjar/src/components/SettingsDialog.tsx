@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { count } from '../lib/format'
+import { saveFile } from '../lib/saveFile'
 import { exportLibrary, parseBackup, useLibrary } from '../store/library'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
@@ -8,12 +9,13 @@ import { Dialog } from './Dialog'
 import { ThemePicker } from './ThemePicker'
 import { YoutubeSetup } from './YoutubeSetup'
 
-function saveBackup() {
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([exportLibrary()], { type: 'application/json' }))
-  link.download = `nightjar-library-${new Date().toISOString().slice(0, 10)}.json`
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+async function saveBackup() {
+  try {
+    const backup = new Blob([exportLibrary()], { type: 'application/json' })
+    await saveFile(`nightjar-library-${new Date().toISOString().slice(0, 10)}.json`, backup)
+  } catch {
+    toast("Couldn't save the backup. Check that your device has free space.")
+  }
 }
 
 async function restoreBackup(file: File) {
@@ -43,10 +45,10 @@ export function SettingsDialog({ onClose }: { onClose(): void }) {
       <div className="setting">
         <span>
           Library backup
-          <small>Your library is stored only in this browser. Downloads aren't in the backup.</small>
+          <small>Your library is stored only on this device. Downloads aren't in the backup.</small>
         </span>
         <span className="buttons">
-          <button className="button" onClick={saveBackup}>
+          <button className="button" onClick={() => void saveBackup()}>
             Save a copy
           </button>
           <button className="button" onClick={() => file.current?.click()}>

@@ -1,10 +1,17 @@
 # Nightjar
 
-A free music player for the browser. It has its own name, design and code, and plays music that artists have made free to stream.
+A free music player for the browser, Windows and Android. It has its own name, design and code, and plays music that artists have made free to stream.
 
 **Use it at https://assasinhunter786.github.io/REA/**
 
 Every change to `nightjar/` on `main` is published there automatically.
+
+**Or install it** from the [Releases page](https://github.com/assasinhunter786/REA/releases/latest):
+
+- **Windows:** the `.exe`. Windows warns about it because it isn't signed with a paid certificate. Choose **More info**, then **Run anyway**.
+- **Android 8 or newer:** the `.apk`. Android asks you to allow installs from your browser first.
+
+The apps don't update themselves. Installing a newer version over an old one keeps your library.
 
 ## Run it
 
@@ -17,6 +24,18 @@ npm run dev
 
 Then open the address it prints. `npm run build` writes a static site to `dist/` that any web host can serve. There is no server, account or API key.
 
+## The Windows and Android apps
+
+Both wrap the same web build. `desktop/` is an Electron shell, and `android/` is a [Capacitor](https://capacitorjs.com) project that also keeps music playing while the screen is off.
+
+```sh
+npm run build                                # first, for either app
+cd desktop && npm install && npm start       # try the Windows app
+npx cap sync android && npx cap open android # open the Android app in Android Studio (needs Node.js 24)
+```
+
+To publish a new version, raise `version` in `package.json` and merge it to `main`. [The workflow](../.github/workflows/apps.yml) builds both apps and adds them to the Releases page. It signs the Android app with the `ANDROID_SIGNING_KEY` repository secret, which is a base64 PKCS12 file. Keep a copy of that file: phones only accept updates signed with the same key.
+
 ## Where the music comes from
 
 | Source | What it adds | Terms |
@@ -28,7 +47,7 @@ Artists upload to these services themselves, so major-label releases mostly aren
 
 ## Your data
 
-Playlists, liked songs, downloads and history stay in your browser. Clearing the browser's site data deletes them, so use Settings > Library backup to keep a copy. The app contacts Audius, the Internet Archive and the hosts that serve their audio and images. Searches also go to Apple's catalogue, and to YouTube if you set it up.
+Playlists, liked songs, downloads and history stay on your device, separately in each browser or app. Clearing the site data or uninstalling the app deletes them, so use Settings > Library backup to keep a copy. The app contacts Audius, the Internet Archive and the hosts that serve their audio and images. Searches also go to Apple's catalogue, and to YouTube if you set it up.
 
 ## Downloads
 

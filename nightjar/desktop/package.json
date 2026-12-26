@@ -1,0 +1,16 @@
+{
+  "name": "nightjar",
+  "private": true,
+  "version": "0.0.0",
+  "description": "A free music player",
+  "author": "Nightjar",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --config electron-builder.config.cjs --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}
