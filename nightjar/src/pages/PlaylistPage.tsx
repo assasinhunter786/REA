@@ -1,11 +1,13 @@
-import { ListEnd, Trash2 } from 'lucide-react'
+import { Download, ListEnd, Trash2 } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { PlaylistCover } from '../components/Cover'
 import { ListHeader, PlayActions } from '../components/ListPage'
+import { MissingSongs } from '../components/MissingSongs'
 import { TrackList } from '../components/TrackList'
 import { count, totalTime } from '../lib/format'
 import { useLibrary } from '../store/library'
+import { download } from '../store/downloads'
 import { addToQueue } from '../store/player'
 import { toast } from '../store/ui'
 
@@ -80,6 +82,11 @@ export function PlaylistPage() {
             <ListEnd />
           </button>
         )}
+        {tracks.length > 0 && (
+          <button className="icon" aria-label="Download all" title="Download all" onClick={() => download(tracks)}>
+            <Download />
+          </button>
+        )}
         <button className="icon" aria-label="Delete playlist" title="Delete playlist" onClick={remove}>
           <Trash2 />
         </button>
@@ -91,11 +98,12 @@ export function PlaylistPage() {
           onRemove={(track) => library.removeFromPlaylist(id, track.id)}
           onMove={(from, to) => library.moveInPlaylist(id, from, to)}
         />
-      ) : (
+      ) : playlist.missing?.length ? null : (
         <p className="note">
           No songs yet. Find some in <Link to="/new">New songs</Link>, then choose “Add to playlist” in a song's menu.
         </p>
       )}
+      <MissingSongs playlist={playlist} />
     </div>
   )
 }

@@ -1,10 +1,13 @@
-import { ArrowDown, ArrowUp, ExternalLink, Heart, ListEnd, ListPlus, ListStart, Radio, Trash2, User } from 'lucide-react'
+import { ArrowDown, ArrowUp, Download, FileDown, ExternalLink, Heart, ListEnd, ListPlus, ListStart, Radio, Trash2, User } from 'lucide-react'
 import type { MouseEvent } from 'react'
 import { artistPath, sourceName, sourceUrl } from '../lib/links'
+import { mayDownload } from '../lib/rights'
 import type { Track } from '../lib/types'
+import { download, isDownloaded, saveAsFile } from '../store/downloads'
 import { useLibrary } from '../store/library'
 import { addToQueue, playNext, startRadio } from '../store/player'
 import { toast, useUi, type MenuItem } from '../store/ui'
+import { askToRemove } from './DownloadButton'
 
 export interface ListActions {
   onRemove?(): void
@@ -31,11 +34,15 @@ export function openMenu(event: MouseEvent, items: MenuItem[]) {
 
 export function openTrackMenu(event: MouseEvent, track: Track, list: ListActions = {}) {
   const liked = useLibrary.getState().liked.some((t) => t.id === track.id)
+  const saved = isDownloaded(track.id)
   const items: (MenuItem | false | undefined)[] = [
     { label: 'Play next', icon: <ListStart />, onSelect: () => playNext([track]) },
     { label: 'Add to queue', icon: <ListEnd />, onSelect: () => addToQueue([track]) },
     { label: 'Add to playlist', icon: <ListPlus />, onSelect: () => useUi.setState({ picking: [track] }) },
     { label: liked ? 'Remove from Liked songs' : 'Like', icon: <Heart />, onSelect: () => toggleLike(track) },
+    !saved && mayDownload(track) && { label: 'Download', icon: <Download />, onSelect: () => download([track]) },
+    saved && { label: 'Save as a file', icon: <FileDown />, onSelect: () => void saveAsFile(track) },
+    saved && { label: 'Remove download', icon: <Trash2 />, onSelect: () => askToRemove(track) },
     { label: 'Play similar songs', icon: <Radio />, onSelect: () => void startRadio(track) },
     !!track.artistId && {
       label: 'Go to artist',

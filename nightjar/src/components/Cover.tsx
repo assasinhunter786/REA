@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Artwork, Track } from '../lib/types'
+import { offlineCover } from '../store/downloads'
 
 interface Props {
   artwork?: Artwork
@@ -14,12 +15,13 @@ function hueOf(text: string) {
   return hash % 360
 }
 
-/** Artwork that falls back to mirror hosts, then to a coloured tile with the first letter. */
+/** Artwork that falls back to mirror hosts, then to a downloaded copy, then to a coloured tile with the first letter. */
 export function Cover({ artwork, name, size = 'small', shape = 'wing' }: Props) {
   const [failed, setFailed] = useState(0)
   const main = artwork?.[size]
   useEffect(() => setFailed(0), [main])
-  const src = artwork && [artwork, ...(artwork.mirrors ?? [])][failed]?.[size]
+  const hosts = artwork ? [artwork, ...(artwork.mirrors ?? [])].map((a) => a[size]) : []
+  const src = [...hosts, offlineCover(artwork?.small)][failed]
 
   return (
     <span className={`cover ${shape}`} style={{ '--hue': hueOf(name) } as React.CSSProperties}>

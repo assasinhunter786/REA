@@ -5,8 +5,9 @@ import { streamUrl } from '../lib/links'
 import * as queue from '../lib/queue'
 import { emptyQueue, type QueueState, type Repeat } from '../lib/queue'
 import type { Track } from '../lib/types'
+import { isDownloaded, openDownload } from './downloads'
 import { useLibrary } from './library'
-import { toast } from './ui'
+import { toast, useUi } from './ui'
 
 interface Player extends QueueState {
   playing: boolean
@@ -49,27 +50,52 @@ const MAX_FAILURES = 3
 const POSITION_KEY = 'nightjar-position'
 let failures = 0
 let remembered = ''
+/** The object address of the downloaded song in use, to release when it is replaced. */
+let localAddress = ''
+let loads = 0
 let sleepTimer: ReturnType<typeof setTimeout> | undefined
 
 const { getState: get, setState: set } = usePlayer
 
 function load(startAt = 0) {
   const { current } = get()
+  const mine = ++loads
   remembered = ''
+  if (localAddress) URL.revokeObjectURL(localAddress)
+  localAddress = ''
   useProgress.setState({ time: startAt, duration: current?.track.duration ?? 0 })
   if (!current) {
     audio.removeAttribute('src')
     audio.load()
     return
   }
-  audio.src = streamUrl(current.track)
-  if (startAt) audio.currentTime = startAt
   describeToSystem(current.track)
+  const use = (address: string) => {
+    audio.src = address
+    if (startAt) audio.currentTime = startAt
+  }
+  if (!isDownloaded(current.track.id)) return use(streamUrl(current.track))
+
+  audio.removeAttribute('src')
+  audio.load()
+  openDownload(current.track.id)
+    .catch(() => undefined)
+    .then((blob) => {
+      // Another song may have been chosen while this one was being read.
+      if (mine !== loads) return
+      if (blob) localAddress = URL.createObjectURL(blob)
+      use(localAddress || streamUrl(current.track))
+      if (get().playing) start()
+    })
 }
 
 function start() {
   if (!get().current) return
   set({ playing: true })
+  // Music and a video must not play over each other.
+  useUi.setState({ video: null })
+  // A downloaded song is still being read. It starts as soon as it is ready.
+  if (!audio.hasAttribute('src')) return
   audio.play().catch((error: DOMException) => {
     // AbortError only means that another song was chosen while this one was loading.
     // Failed downloads are handled by the audio element's own error event.
@@ -90,8 +116,14 @@ export function playTracks(tracks: Track[], listName: string, startIndex?: numbe
   go(queue.playList(get(), tracks, listName, startIndex))
 }
 
+export function pause() {
+  set({ playing: false })
+  audio.pause()
+}
+
+
 export function toggle() {
-  if (get().playing) audio.pause()
+  if (get().playing) pause()
   else {
     failures = 0
     if (audio.error) load(useProgress.getState().time)
