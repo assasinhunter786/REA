@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { move } from '../lib/queue'
+import type { WantedSong } from '../lib/spotifyImport'
 import type { Collection, Track } from '../lib/types'
 
 export interface Playlist {
@@ -9,6 +10,8 @@ export interface Playlist {
   description: string
   tracks: Track[]
   createdAt: number
+  /** Imported songs that have no playable version yet. */
+  missing?: WantedSong[]
 }
 
 interface LibraryData {
@@ -29,6 +32,11 @@ interface Library extends LibraryData {
   addToPlaylist(id: string, tracks: Track[]): number
   removeFromPlaylist(id: string, trackId: string): void
   moveInPlaylist(id: string, from: number, to: number): void
+  importPlaylist(name: string, songs: WantedSong[]): string
+  /** Moves the songs that were found from the missing list into the playlist. */
+  fillMissing(id: string, found: Map<WantedSong, Track>): void
+  dropMissing(id: string, song: WantedSong): void
+  addLiked(tracks: Track[]): void
   remember(track: Track): void
   clearHistory(): void
   merge(data: LibraryData): void
@@ -82,6 +90,20 @@ export const useLibrary = create<Library>()(
         removeFromPlaylist: (id, trackId) =>
           update(id, (p) => ({ ...p, tracks: p.tracks.filter((t) => t.id !== trackId) })),
         moveInPlaylist: (id, from, to) => update(id, (p) => ({ ...p, tracks: move(p.tracks, from, to) })),
+        importPlaylist(name, songs) {
+          const id = crypto.randomUUID()
+          const playlist = { id, name, description: '', tracks: [], createdAt: Date.now(), missing: songs }
+          set((s) => ({ playlists: [playlist, ...s.playlists] }))
+          return id
+        },
+        fillMissing: (id, found) =>
+          update(id, (p) => ({
+            ...p,
+            tracks: [...p.tracks, ...without([...found.values()], p.tracks)],
+            missing: p.missing?.filter((song) => !found.has(song)),
+          })),
+        dropMissing: (id, song) => update(id, (p) => ({ ...p, missing: p.missing?.filter((m) => m !== song) })),
+        addLiked: (tracks) => set((s) => ({ liked: [...s.liked, ...without(tracks, s.liked)] })),
         remember: (track) =>
           set((s) => ({ history: [track, ...s.history.filter((t) => t.id !== track.id)].slice(0, HISTORY_LIMIT) })),
         clearHistory: () => set({ history: [] }),
@@ -133,6 +155,11 @@ export function parseBackup(text: string): LibraryData {
           description: typeof raw.description === 'string' ? raw.description : '',
           tracks: tracks(raw.tracks),
           createdAt: typeof raw.createdAt === 'number' ? raw.createdAt : Date.now(),
+          missing: (list(raw.missing).filter((m) => hasText(m, 'title', 'artist')) as WantedSong[]).map((m) => ({
+            title: m.title,
+            artist: m.artist,
+            link: String(m.link).startsWith('https://open.spotify.com/track/') ? m.link : undefined,
+          })),
         }
       }),
   }

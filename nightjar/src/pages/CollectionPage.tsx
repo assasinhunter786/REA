@@ -1,4 +1,4 @@
-import { ExternalLink, Heart, ListEnd, ListPlus } from 'lucide-react'
+import { ExternalLink, Heart, Download, ListEnd, ListPlus } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { Cover } from '../components/Cover'
 import { ListHeader, PlayActions } from '../components/ListPage'
@@ -8,6 +8,7 @@ import { count, shortDate, totalTime } from '../lib/format'
 import { artistPath, sourceName, sourceUrl } from '../lib/links'
 import { useAsync } from '../lib/useAsync'
 import { useLibrary } from '../store/library'
+import { download } from '../store/downloads'
 import { addToQueue } from '../store/player'
 import { toast, useUi } from '../store/ui'
 
@@ -56,6 +57,9 @@ export function CollectionPage() {
           <>
             <button className="icon" aria-label="Add all to queue" title="Add all to queue" onClick={() => addToQueue(tracks)}>
               <ListEnd />
+            </button>
+            <button className="icon" aria-label="Download all" title="Download all" onClick={() => download(tracks)}>
+              <Download />
             </button>
             <button className="icon" aria-label="Add all to a playlist" title="Add all to a playlist" onClick={() => useUi.setState({ picking: tracks })}>
               <ListPlus />

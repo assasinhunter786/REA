@@ -1,8 +1,10 @@
-import { Disc3, Heart, History, House, Library, Plus, Search, Sparkles } from 'lucide-react'
+import { Disc3, Download, FileUp, Heart, History, House, Library, Plus, Search, Sparkles } from 'lucide-react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { count } from '../lib/format'
 import { collectionPath } from '../lib/links'
+import { useDownloads } from '../store/downloads'
 import { useLibrary } from '../store/library'
+import { useUi } from '../store/ui'
 import { Cover, PlaylistCover } from './Cover'
 
 export function useCreatePlaylist() {
@@ -24,6 +26,7 @@ export function Logo() {
 
 export function Sidebar() {
   const { liked, playlists, saved } = useLibrary()
+  const downloads = useDownloads((s) => s.tracks.length)
   const createPlaylist = useCreatePlaylist()
   return (
     <aside className="sidebar">
@@ -62,12 +65,24 @@ export function Sidebar() {
               <small>{count(liked.length, 'song')}</small>
             </span>
           </NavLink>
+          <NavLink to="/downloads" className="item">
+            <span className="cover wing saved">
+              <Download />
+            </span>
+            <span>
+              <b>Downloads</b>
+              <small>{count(downloads, 'song')}</small>
+            </span>
+          </NavLink>
           {playlists.map((p) => (
             <NavLink key={p.id} to={`/playlist/${p.id}`} className="item">
               <PlaylistCover name={p.name} tracks={p.tracks} />
               <span>
                 <b>{p.name}</b>
-                <small>Playlist, {count(p.tracks.length, 'song')}</small>
+                <small>
+                  {count(p.tracks.length, 'song')}
+                  {p.missing?.length ? `, ${p.missing.length} not found` : ''}
+                </small>
               </span>
             </NavLink>
           ))}
@@ -91,6 +106,9 @@ export function Sidebar() {
               </button>
             </div>
           )}
+          <button className="item bring" onClick={() => useUi.setState({ importing: true })}>
+            <FileUp /> Bring in Spotify library
+          </button>
         </div>
       </section>
     </aside>

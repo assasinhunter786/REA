@@ -21,6 +21,9 @@ interface Ui {
   picking: Track[] | null
   queueOpen: boolean
   expanded: boolean
+  importing: boolean
+  /** What to look for on YouTube, while its panel is open. */
+  video: string | null
 }
 
 export const useUi = create<Ui>()(() => ({
@@ -29,6 +32,8 @@ export const useUi = create<Ui>()(() => ({
   picking: null,
   queueOpen: false,
   expanded: false,
+  importing: false,
+  video: null,
 }))
 
 let toastId = 0

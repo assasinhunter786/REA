@@ -5,6 +5,7 @@ import { setSleepTimer, setVolume, toggleMute, usePlayer } from '../store/player
 import { useUi } from '../store/ui'
 import { SeekBar, Transport } from './Controls'
 import { Cover } from './Cover'
+import { DownloadButton } from './DownloadButton'
 import { openMenu, openTrackMenu } from './trackMenu'
 import { LikeButton } from './TrackList'
 
@@ -52,6 +53,7 @@ export function PlayerBar() {
               <p>{track.artistId ? <Link to={artistPath(track.artistId)}>{track.artist}</Link> : track.artist}</p>
             </div>
             <LikeButton track={track} />
+            <DownloadButton track={track} />
           </>
         ) : (
           <p className="idle">Pick a song to start listening.</p>
@@ -68,7 +70,7 @@ export function PlayerBar() {
           aria-pressed={queueOpen}
           aria-label="Queue"
           title="Queue"
-          onClick={() => useUi.setState({ queueOpen: !queueOpen })}
+          onClick={() => useUi.setState({ queueOpen: !queueOpen, video: null })}
         >
           <ListMusic />
         </button>

@@ -1,7 +1,9 @@
-import { ChevronLeft, ChevronRight, Search, Settings, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Palette, Search, Settings, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Dialog } from './Dialog'
 import { SettingsDialog } from './SettingsDialog'
+import { ThemePicker } from './ThemePicker'
 
 export function TopBar() {
   const navigate = useNavigate()
@@ -11,6 +13,7 @@ export function TopBar() {
   const query = onSearch ? (params.get('q') ?? '') : ''
   const [text, setText] = useState(query)
   const [settings, setSettings] = useState(false)
+  const [themes, setThemes] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
@@ -74,9 +77,17 @@ export function TopBar() {
           </button>
         )}
       </form>
+      <button className="icon" aria-label="Themes" title="Themes" onClick={() => setThemes(true)}>
+        <Palette />
+      </button>
       <button className="icon" aria-label="Settings" title="Settings" onClick={() => setSettings(true)}>
         <Settings />
       </button>
+      {themes && (
+        <Dialog title="Themes" onClose={() => setThemes(false)}>
+          <ThemePicker />
+        </Dialog>
+      )}
       {settings && <SettingsDialog onClose={() => setSettings(false)} />}
     </header>
   )

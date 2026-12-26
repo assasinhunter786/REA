@@ -7,6 +7,7 @@ import type { Track } from '../lib/types'
 import { useLibrary } from '../store/library'
 import { playTracks, toggle, usePlayer } from '../store/player'
 import { Cover } from './Cover'
+import { DownloadButton } from './DownloadButton'
 import { openTrackMenu, toggleLike } from './trackMenu'
 
 interface Props {
@@ -86,6 +87,7 @@ export function TrackList({ tracks, from, showDate, onRemove, onMove }: Props) {
               <p>{track.artistId ? <Link to={artistPath(track.artistId)}>{track.artist}</Link> : track.artist}</p>
             </div>
             <span className="extra">{showDate ? shortDate(track.releasedAt) : (track.genre ?? track.license)}</span>
+            <DownloadButton track={track} />
             <LikeButton track={track} />
             <time>{clock(track.duration)}</time>
             <button className="icon" aria-label={`More options for ${track.title}`} aria-haspopup="menu" onClick={menu}>
